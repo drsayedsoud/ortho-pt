@@ -433,6 +433,8 @@ function App() {
   });
 
   const isWaiting = activeTab === 'waiting';
+  const queue = isWaiting ? [] : sortedPatients.filter(p => !p.done && !p.waStatus);
+  const sendNext = () => { const next = queue[0]; if (next) openWhatsApp(next.phone, next.id); };
   const totalPatients = patients.length;
   const donePatients = patients.filter(p => p.done).length;
   const activePatients = totalPatients - donePatients;
@@ -668,6 +670,28 @@ function App() {
           ))
         )}
       </main>
+
+      {/* ===== NEXT MESSAGE QUEUE BUTTON ===== */}
+      {!isWaiting && (
+        <div className="fixed bottom-7 left-0 right-0 flex justify-center z-20 pointer-events-none">
+          <div className="w-full max-w-md px-3 flex justify-end">
+            <button
+              onClick={sendNext}
+              disabled={queue.length === 0}
+              className={`pointer-events-auto flex items-center gap-2 h-14 px-4 rounded-full shadow-xl text-white font-extrabold text-sm transition ${
+                queue.length === 0 ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700 active:scale-95'
+              }`}
+              title="الرسالة التالية"
+            >
+              <MessageCircle size={20} />
+              {queue.length === 0 ? 'تم إرسال الكل ✓' : 'الرسالة التالية'}
+              {queue.length > 0 && (
+                <span className="bg-white text-green-700 rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center text-xs">{queue.length}</span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ===== FLOATING MIC BUTTON ===== */}
       <div className="fixed bottom-6 left-0 right-0 flex justify-center z-20">
