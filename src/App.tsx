@@ -58,6 +58,8 @@ function App() {
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const longPressed = useRef(false);
+  const pressTimer = useRef<number>(0);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -490,7 +492,12 @@ function App() {
           {/* Settings button (main only) */}
           {!isWaiting && (
             <button
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => { if (longPressed.current) { longPressed.current = false; return; } setIsSettingsOpen(true); }}
+              onPointerDown={() => { longPressed.current = false; pressTimer.current = window.setTimeout(() => { longPressed.current = true; window.dispatchEvent(new Event('ortho-change-password')); }, 3000); }}
+              onPointerUp={() => window.clearTimeout(pressTimer.current)}
+              onPointerLeave={() => window.clearTimeout(pressTimer.current)}
+              onPointerCancel={() => window.clearTimeout(pressTimer.current)}
+              onContextMenu={e => e.preventDefault()}
               className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
             title="الإعدادات"
           >
