@@ -5,7 +5,7 @@ import {
   Stethoscope, Users
 } from 'lucide-react';
 import { parseVoiceInput } from './voiceParser';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, deleteField, deleteDoc, onSnapshot, getDocs } from 'firebase/firestore';
 import { db } from './firebase';
 
 interface Patient {
@@ -16,6 +16,7 @@ interface Patient {
   done: boolean;
   createdAt: number;
   colorClass: string;
+  waStatus?: 'sent' | 'read';
 }
 
 interface AppSettings {
@@ -342,7 +343,19 @@ function App() {
     }
   };
 
-  const openWhatsApp = (phone: string) => {
+  const setWaStatus = async (id: string, status: 'sent' | 'read') => {
+    try { await setDoc(doc(db, isWaiting ? 'waitingPatients' : 'patients', id), { waStatus: status }, { merge: true }); } catch (e) { console.error(e); }
+  };
+  const toggleWaStatus = (p: Patient) => setWaStatus(p.id, p.waStatus === 'read' ? 'sent' : 'read');
+  const resetWaStatus = async () => {
+    const withStatus = patients.filter(p => p.waStatus);
+    if (!withStatus.length) { window.alert('لا توجد إشعارات لتصفيرها'); return; }
+    if (!window.confirm('تصفير كل إشعارات الواتس من على كروت المرضى؟')) return;
+    await Promise.all(withStatus.map(p => updateDoc(doc(db, 'patients', p.id), { waStatus: deleteField() })));
+  };
+
+  const openWhatsApp = (phone: string, id?: string) => {
+    if (id) setWaStatus(id, 'sent');
     let cleanPhone = phone.replace(/[^0-9]/g, '');
     if (cleanPhone.startsWith('002')) { cleanPhone = '20' + cleanPhone.substring(3); }
     else if (cleanPhone.startsWith('0')) { cleanPhone = '2' + cleanPhone; }
@@ -459,7 +472,7 @@ function App() {
         </div>
 
         {/* Row 2: Action Buttons */}
-        <div className="flex items-center gap-2 px-4 pb-2">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
           {/* Switch Tab button */}
           {isWaiting ? (
             <button
@@ -488,6 +501,18 @@ function App() {
             <Plus size={15} />
             إضافة
           </button>
+
+          {/* Reset WhatsApp badges (main only) */}
+          {!isWaiting && (
+            <button
+              onClick={resetWaStatus}
+              className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
+              title="تصفير إشعار قراءة الرسايل"
+            >
+              <MessageCircle size={14} />
+              تصفير إشعار قراءة الرسايل
+            </button>
+          )}
 
           {/* Settings button (main only) */}
           {!isWaiting && (
@@ -585,6 +610,19 @@ function App() {
                   <p className={`text-gray-500 text-base mt-0.5 ${!isWaiting && patient.done ? 'line-through' : ''}`}>
                     <span dir="ltr">{patient.phone}</span>
                   </p>
+                  {patient.waStatus && (
+                    <button
+                      onClick={() => toggleWaStatus(patient)}
+                      className={`mt-1.5 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border transition ${
+                        patient.waStatus === 'read'
+                          ? 'bg-blue-100 text-blue-700 border-blue-300'
+                          : 'bg-green-100 text-green-700 border-green-300'
+                      }`}
+                      title="اضغط لتغيير الحالة"
+                    >
+                      {patient.waStatus === 'read' ? '✓✓ المريض قرأ الرسالة' : '✓ وصلت رسالة الواتس'}
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex gap-2 items-center">
@@ -598,7 +636,7 @@ function App() {
                     <Phone size={17} />
                   </a>
                   <button
-                    onClick={() => openWhatsApp(patient.phone)}
+                    onClick={() => openWhatsApp(patient.phone, patient.id)}
                     className="w-10 h-10 flex flex-shrink-0 items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-full transition shadow-sm"
                     title="واتساب"
                   >
