@@ -1,17 +1,27 @@
 {
-  "name": "التركيبات",
+  "name": "عيادة التركيبات",
   "short_name": "التركيبات",
-  "description": "إدارة حالات التركيبات في العيادة",
+  "description": "إدارة حالات التركيبات والمعامل في العيادة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/prosth/",
   "scope": "/prosth/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
+  "background_color": "#052e26",
   "theme_color": "#0f766e",
   "icons": [
-    { "src": "/prosth/icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/prosth/icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/prosth/icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/prosth/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
