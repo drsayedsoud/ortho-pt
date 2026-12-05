@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { parseProsthVoice, phoneLooksValid, WORK_TYPES } from './prosthParser';
+import { normalizeArabic, parseProsthVoice, phoneLooksValid, WORK_TYPES } from './prosthParser';
 import {
-  CheckCircle2, ListTodo, MessageCircle, Mic, Phone, Plus, Trash2, X,
+  CheckCircle2, ListTodo, MessageCircle, Mic, Phone, Plus, Search, Trash2, X,
 } from 'lucide-react';
 
 interface ProsthCase {
@@ -70,6 +70,13 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
   const [cases, setCases] = useState<ProsthCase[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [view, setView] = useState<'list' | 'search' | 'results'>('list');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [labQuery, setLabQuery] = useState('');
+  const [results, setResults] = useState<ProsthCase[]>([]);
+  const [queryLabel, setQueryLabel] = useState('');
+  const [searchMsg, setSearchMsg] = useState('');
   const [showDone, setShowDone] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [confirmDoneId, setConfirmDoneId] = useState<string | null>(null);
@@ -242,6 +249,35 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
     try { await deleteDoc(doc(db, COLLECTION, id)); } catch (e) { console.error(e); }
   };
 
+  const runSearch = () => {
+    const hasDates = !!fromDate || !!toDate;
+    const labNorm = normalizeArabic(labQuery.trim());
+    if (!hasDates && !labNorm) {
+      setSearchMsg('اختار تاريخ أو اكتب اسم معمل الأول');
+      return;
+    }
+    let from = fromDate ? new Date(fromDate + 'T00:00:00').getTime() : null;
+    let to = toDate ? new Date(toDate + 'T23:59:59.999').getTime() : null;
+    if (from !== null && to !== null && from > to) {
+      const t = from; from = to; to = t;
+    }
+    const found = cases.filter(c => {
+      if (from !== null && c.createdAt < from) return false;
+      if (to !== null && c.createdAt > to) return false;
+      if (labNorm && !normalizeArabic(c.lab).includes(labNorm)) return false;
+      return true;
+    });
+    found.sort((a, b) => b.createdAt - a.createdAt);
+    setResults(found);
+    const parts: string[] = [];
+    if (fromDate) parts.push('من ' + fromDate);
+    if (toDate) parts.push('إلى ' + toDate);
+    if (labQuery.trim()) parts.push('معمل: ' + labQuery.trim());
+    setQueryLabel(parts.join(' · '));
+    setSearchMsg('');
+    setView('results');
+  };
+
   const phoneWarning = phone.trim() && !phoneLooksValid(phone) ? 'الرقم مش 11 رقم — اتأكد منه' : '';
 
   const undoDoneFrom = async (c: ProsthCase) => {
@@ -283,6 +319,13 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
             <Mic size={15} />
             إضافة بالصوت
           </button>
+          <button
+            onClick={() => { setSearchMsg(''); setView('search'); }}
+            className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
+          >
+            <Search size={15} />
+            بحث
+          </button>
         </div>
 
         <div className="px-4 pb-3">
@@ -299,6 +342,98 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
         </div>
       </header>
 
+      {view === 'search' && (
+        <main className="p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-gray-800">بحث في حالات التركيبات</h2>
+            <button onClick={() => setView('list')} className="text-gray-400 p-1"><X size={18} /></button>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+            <p className="text-[11px] font-bold text-gray-500">بالتاريخ (بترجع المنتهية واللي لسه)</p>
+            <div className="flex items-center gap-2">
+              <div className="flex-1">
+                <label className="block text-[11px] text-gray-400 mb-1">من</label>
+                <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl px-2.5 py-2 text-xs focus:border-emerald-500 outline-none" />
+              </div>
+              <div className="flex-1">
+                <label className="block text-[11px] text-gray-400 mb-1">إلى</label>
+                <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="w-full border-2 border-gray-200 rounded-xl px-2.5 py-2 text-xs focus:border-emerald-500 outline-none" />
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <p className="text-[11px] font-bold text-gray-500 mb-2">أو باسم المعمل</p>
+              <input value={labQuery} onChange={e => setLabQuery(e.target.value)} list="search-labs" placeholder="معمل النور" className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:border-emerald-500 outline-none" />
+              <datalist id="search-labs">
+                {knownLabs.map(l => <option key={l} value={l} />)}
+              </datalist>
+            </div>
+
+            {searchMsg && <p className="text-xs text-amber-600">{searchMsg}</p>}
+
+            <div className="flex gap-2 pt-1">
+              <button onClick={() => { setFromDate(''); setToDate(''); setLabQuery(''); setSearchMsg(''); }} className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl p-3 font-bold text-sm">مسح</button>
+              <button onClick={runSearch} className="flex-[2] flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl p-3 font-bold text-sm shadow-md">
+                <Search size={16} />
+                ابحث
+              </button>
+            </div>
+          </div>
+          <p className="text-[11px] text-gray-400 leading-relaxed text-center">اكتب تاريخ البداية والنهاية، أو اسم المعمل، أو الاتنين مع بعض.</p>
+        </main>
+      )}
+
+      {view === 'results' && (
+        <main className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <button onClick={() => setView('search')} className="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl">
+              <Search size={14} /> تعديل البحث
+            </button>
+            <button onClick={() => setView('list')} className="mr-auto text-gray-400 p-1"><X size={18} /></button>
+          </div>
+          <div className="bg-white rounded-xl px-3 py-2 shadow-sm">
+            <p className="text-[11px] text-gray-500">{queryLabel || 'كل الحالات'}</p>
+            <p className="text-xs font-extrabold text-gray-800 mt-0.5">النتائج: {results.length}</p>
+          </div>
+
+          {results.length === 0 && (
+            <p className="text-center text-gray-400 text-sm py-10">مفيش حالات مطابقة للبحث</p>
+          )}
+
+          {results.map(c => {
+            const p = paletteFor(c.id);
+            return (
+              <div key={c.id} className="rounded-2xl shadow-sm p-3.5" style={{ background: p.bg, borderRight: `4px solid ${p.border}` }}>
+                <div className="flex items-start gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-bold text-[15px] truncate ${c.done ? 'text-gray-500 line-through' : 'text-gray-800'}`}>{c.name}</p>
+                    <p className={`text-xs mt-0.5 ${c.done ? 'text-gray-400 line-through' : 'text-gray-500'}`} dir="ltr" style={{ textAlign: 'right' }}>{c.phone || '—'}</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="text-[10px] text-gray-400 whitespace-nowrap block">{formatDate(c.createdAt)}</span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg inline-block mt-1 ${c.done ? 'bg-emerald-100 text-emerald-700' : 'bg-white/80 text-gray-600'}`}>
+                      {c.done ? 'تم' : 'نشط'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {c.workType && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-white/70 text-gray-700">{c.workType}</span>}
+                  {c.lab && <span className="text-[11px] px-2 py-1 rounded-lg bg-white/70 text-gray-600">معمل: {c.lab}</span>}
+                  <a href={waLink(c.phone)} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-600 text-white">
+                    <MessageCircle size={12} /> واتساب
+                  </a>
+                  <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-600 text-white">
+                    <Phone size={12} /> اتصال
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </main>
+      )}
+
+      {view === 'list' && (
       <main className="p-4 space-y-3">
         {loading && <p className="text-center text-gray-400 text-sm py-8">جاري التحميل…</p>}
         {!loading && cases.length === 0 && (
@@ -414,6 +549,7 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
           </div>
         )}
       </main>
+      )}
 
       {/* Undo bar */}
       {undo && (
