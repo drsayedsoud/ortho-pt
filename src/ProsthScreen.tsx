@@ -66,7 +66,7 @@ function waLink(phone: string) {
   return `https://wa.me/${p}`;
 }
 
-export default function ProsthScreen({ onBack }: { onBack: () => void }) {
+export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
   const [cases, setCases] = useState<ProsthCase[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -295,13 +295,15 @@ export default function ProsthScreen({ onBack }: { onBack: () => void }) {
             <h1 className="text-lg font-extrabold text-white leading-tight tracking-wide">التركيبات</h1>
             <p className="text-[10px] text-white/70 leading-none">إدارة حالات التركيبات</p>
           </div>
-          <button
-            onClick={onBack}
-            className="mr-auto flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
-          >
-            <ListTodo size={14} />
-            العيادة
-          </button>
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="mr-auto flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
+            >
+              <ListTodo size={14} />
+              العيادة
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
