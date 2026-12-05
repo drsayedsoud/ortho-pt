@@ -5,6 +5,7 @@ import {
   Stethoscope, Users
 } from 'lucide-react';
 import { parseVoiceInput } from './voiceParser';
+import ProsthScreen from './ProsthScreen';
 import { collection, doc, setDoc, updateDoc, deleteField, deleteDoc, onSnapshot, getDocs } from 'firebase/firestore';
 import { db } from './firebase';
 
@@ -42,7 +43,7 @@ const cardColors = [
 type KeyModalType = 'edit' | 'save' | 'test' | null;
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'main' | 'waiting'>('main');
+  const [activeTab, setActiveTab] = useState<'main' | 'waiting' | 'prosth'>('main');
   const [isLoading, setIsLoading] = useState(true);
   const activeTabRef = useRef(activeTab);
 
@@ -439,6 +440,10 @@ function App() {
   const donePatients = patients.filter(p => p.done).length;
   const activePatients = totalPatients - donePatients;
 
+  if (activeTab === 'prosth') {
+    return <ProsthScreen onBack={() => setActiveTab('main')} />;
+  }
+
   return (
     <div className={`min-h-screen pb-24 max-w-md mx-auto shadow-2xl relative transition-colors duration-300 ${isWaiting ? 'bg-amber-50' : 'bg-slate-50'}`}>
 
@@ -493,6 +498,16 @@ function App() {
               الانتظار
             </button>
           )}
+
+          {/* Prosthetics module */}
+          <button
+            onClick={() => setActiveTab('prosth')}
+            className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl transition"
+            title="التركيبات"
+          >
+            <CheckCircle2 size={14} />
+            التركيبات
+          </button>
 
           {/* Add button */}
           <button
