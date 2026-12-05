@@ -5,6 +5,7 @@ import { normalizeArabic, parseProsthVoice, phoneLooksValid, WORK_TYPES } from '
 import {
   CheckCircle2, ListTodo, MessageCircle, Mic, Phone, Plus, Search, Trash2, X,
 } from 'lucide-react';
+import InstallButton from './InstallButton';
 
 interface ProsthCase {
   id: string;
@@ -65,6 +66,8 @@ function waLink(phone: string) {
   else if (!p.startsWith('20')) p = '20' + p;
   return `https://wa.me/${p}`;
 }
+
+const OVERDUE_MS = 5 * 24 * 60 * 60 * 1000;
 
 export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
   const [cases, setCases] = useState<ProsthCase[]>([]);
@@ -295,6 +298,7 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
             <h1 className="text-lg font-extrabold text-white leading-tight tracking-wide">التركيبات</h1>
             <p className="text-[10px] text-white/70 leading-none">إدارة حالات التركيبات</p>
           </div>
+          {!onBack && <InstallButton />}
           {onBack && (
             <button
               onClick={onBack}
@@ -405,8 +409,9 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
 
           {results.map(c => {
             const p = paletteFor(c.id);
+            const overdue = !c.done && Date.now() - c.createdAt > OVERDUE_MS;
             return (
-              <div key={c.id} className="rounded-2xl shadow-sm p-3.5" style={{ background: p.bg, borderRight: `4px solid ${p.border}` }}>
+              <div key={c.id} className={`rounded-2xl shadow-sm p-3.5 ${overdue ? 'prosth-overdue' : ''}`} style={{ background: p.bg, borderRight: `4px solid ${p.border}` }}>
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0">
                     <p className={`font-bold text-[15px] truncate ${c.done ? 'text-gray-500 line-through' : 'text-gray-800'}`}>{c.name}</p>
@@ -422,6 +427,7 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
                 <div className="flex flex-wrap items-center gap-1.5 mt-2">
                   {c.workType && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-white/70 text-gray-700">{c.workType}</span>}
                   {c.lab && <span className="text-[11px] px-2 py-1 rounded-lg bg-white/70 text-gray-600">معمل: {c.lab}</span>}
+                  {overdue && <span className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-red-100 text-red-700">اكتر من 5 ايام</span>}
                   <a href={waLink(c.phone)} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-600 text-white">
                     <MessageCircle size={12} /> واتساب
                   </a>
@@ -450,8 +456,9 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
 
         {active.map(c => {
           const p = paletteFor(c.id);
+          const overdue = Date.now() - c.createdAt > OVERDUE_MS;
           return (
-            <div key={c.id} className="rounded-2xl shadow-sm p-3.5" style={{ background: p.bg, borderRight: `4px solid ${p.border}` }}>
+            <div key={c.id} className={`rounded-2xl shadow-sm p-3.5 ${overdue ? 'prosth-overdue' : ''}`} style={{ background: p.bg, borderRight: `4px solid ${p.border}` }}>
               <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-gray-800 text-[15px] truncate">{c.name}</p>
@@ -466,6 +473,9 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
                 )}
                 {c.lab && (
                   <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-white/70 text-gray-600">معمل: {c.lab}</span>
+                )}
+                {overdue && (
+                  <span className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-red-100 text-red-700">اكتر من 5 ايام</span>
                 )}
               </div>
 
