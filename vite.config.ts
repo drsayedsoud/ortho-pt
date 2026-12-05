@@ -17,6 +17,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Never answer a /prosth/ navigation from the orthodontic app shell.
+        navigateFallbackDenylist: [/^\/prosth\//],
+      },
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
         name: 'عيادة التقويم',
