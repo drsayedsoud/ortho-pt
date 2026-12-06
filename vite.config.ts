@@ -21,7 +21,7 @@ export default defineConfig({
         // Never answer a /prosth/ navigation from the orthodontic app shell.
         navigateFallbackDenylist: [/^\/prosth\//],
         // Never precache the prosthetics app: its own service worker owns /prosth/.
-        globIgnores: ['**/prosth/**'],
+        globIgnores: ['**/prosth/**', '**/prosth-*.js'],
       },
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
