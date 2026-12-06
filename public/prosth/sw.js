@@ -1,4 +1,4 @@
-const CACHE = 'prosth-v4';
+const CACHE = 'prosth-v5';
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 
