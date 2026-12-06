@@ -1,6 +1,7 @@
-const CACHE = 'prosth-v5';
+const CACHE = 'prosth-v6';
 
-self.addEventListener('install', function () { self.skipWaiting(); });
+// A new version waits until the user taps the update bar.
+self.addEventListener('install', function () {});
 
 self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
