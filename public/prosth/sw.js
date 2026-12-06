@@ -1,4 +1,4 @@
-const CACHE = 'prosth-v6';
+const CACHE = 'prosth-v7';
 
 // A new version waits until the user taps the update bar.
 self.addEventListener('install', function () {});

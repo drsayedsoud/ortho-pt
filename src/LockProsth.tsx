@@ -89,7 +89,7 @@ export default function LockProsth({ children }: { children: ReactNode }) {
       <div style={glowA} />
       <div style={glowB} />
       <form style={card} onSubmit={login}>
-        <img src="/prosth/icon.svg" alt="" style={logo} />
+        <img src="/prosth/icon-192.png" alt="" style={logo} />
         <h1 style={title}>{APP_TITLE}</h1>
         <p style={sub}>{APP_SUBTITLE}</p>
         <div style={divider} />
