@@ -59,12 +59,21 @@ function formatDate(ts: number) {
   }
 }
 
-function waLink(phone: string) {
+// رسالة جاهزة بتتبعت للمريض لما التركيبة تبقى موجودة في العيادة
+function readyMessage(name: string) {
+  const n = (name || '').trim();
+  return n
+    ? `أهلا وسهلا ${n}، نحيطكم علما بأن التركيبة موجودة في العيادة، يمكنكم الحضور غدا لاستلامها`
+    : 'أهلا وسهلا، نحيطكم علما بأن التركيبة موجودة في العيادة، يمكنكم الحضور غدا لاستلامها';
+}
+
+function waLink(phone: string, name?: string) {
   let p = phone.replace(/[^\d]/g, '');
   if (p.startsWith('002')) p = '20' + p.slice(3);
   else if (p.startsWith('0')) p = '2' + p;
   else if (!p.startsWith('20')) p = '20' + p;
-  return `https://wa.me/${p}`;
+  const text = name === undefined ? '' : `?text=${encodeURIComponent(readyMessage(name))}`;
+  return `https://wa.me/${p}${text}`;
 }
 
 const OVERDUE_MS = 5 * 24 * 60 * 60 * 1000;
@@ -428,7 +437,7 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
                   {c.workType && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-white/70 text-gray-700">{c.workType}</span>}
                   {c.lab && <span className="text-[11px] px-2 py-1 rounded-lg bg-white/70 text-gray-600">معمل: {c.lab}</span>}
                   {overdue && <span className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-red-100 text-red-700">اكتر من 5 ايام</span>}
-                  <a href={waLink(c.phone)} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-600 text-white">
+                  <a href={waLink(c.phone, c.done ? undefined : c.name)} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-600 text-white">
                     <MessageCircle size={12} /> واتساب
                   </a>
                   <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-600 text-white">
@@ -481,7 +490,7 @@ export default function ProsthScreen({ onBack }: { onBack?: () => void }) {
 
               <div className="flex items-center gap-2 mt-3">
                 <a
-                  href={waLink(c.phone)}
+                  href={waLink(c.phone, c.name)}
                   target="_blank"
                   rel="noreferrer"
                   className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl text-white ${c.phone ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-300 pointer-events-none'}`}
